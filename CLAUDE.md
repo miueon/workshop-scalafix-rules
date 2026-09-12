@@ -31,6 +31,7 @@
 - `src/main/scala/fix/NoEitherStringApi.scala`
 - `src/main/scala/fix/NoErrorToOptionSwallowing.scala`
 - `src/main/scala/fix/NoFullyQualifiedNames.scala`
+- `src/main/scala/fix/NoJsNativeCastOutsideCompanion.scala`
 - `src/main/scala/fix/NoPublicThinWrapper.scala`
 - `src/main/scala/fix/NoServiceAlgebraSummoner.scala`
 - `src/main/scala/fix/NoServiceTraitContextBounds.scala`
@@ -45,11 +46,13 @@
 - `src/test/scala/fix/NoEitherStringApiSuite.scala`
 - `src/test/scala/fix/NoErrorToOptionSwallowingSuite.scala`
 - `src/test/scala/fix/NoFullyQualifiedNamesSuite.scala`
+- `src/test/scala/fix/NoJsNativeCastOutsideCompanionSuite.scala`
 - `src/test/scala/fix/NoPublicThinWrapperSuite.scala`
 - `src/test/scala/fix/NoServiceAlgebraSummonerSuite.scala`
 - `src/test/scala/fix/NoServiceTraitContextBoundsSuite.scala`
 - `src/test/scala/fix/NoSilentDefaultOnErrorSuite.scala`
 - `src/test/scala/fix/NoSingleUsePassthroughHelperSuite.scala`
 - `src/test/scala/fix/PreferEnumForSimpleAdtSuite.scala`
+- `src/test/scala/scalafix/v1/SemanticDocBridge.scala`
 
 ! Trigger: Once this folder's files are added|deleted or the arch is refactored, pls update this md rightly

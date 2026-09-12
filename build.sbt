@@ -1,5 +1,5 @@
 ThisBuild / organization := "local.workshop"
-ThisBuild / version      := "0.1.0"
+ThisBuild / version      := "0.2.3"
 ThisBuild / scalaVersion := "2.13.18"
 
 name := "workshop-scalafix-rules"
