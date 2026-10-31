@@ -8,11 +8,7 @@ import scala.annotation.nowarn
 import scala.meta._
 import scalafix.Patch
 import scalafix.lint.Diagnostic
-import scalafix.v1.Configuration
-import scalafix.v1.Rule
-import scalafix.v1.SyntacticDocument
-import scalafix.v1.SyntacticRule
-import scalafix.v1.XtensionSeqPatch
+import scalafix.v1._
 
 final case class NoPublicThinWrapperConfig(
   severity: String,
@@ -37,7 +33,7 @@ object NoPublicThinWrapperConfig {
 }
 
 class NoPublicThinWrapper(config: NoPublicThinWrapperConfig)
-extends SyntacticRule("NoPublicThinWrapper") {
+extends SemanticRule("NoPublicThinWrapper") {
 
   def this() = this(NoPublicThinWrapperConfig.default)
 
@@ -49,10 +45,10 @@ extends SyntacticRule("NoPublicThinWrapper") {
       .andThen(NoPublicThinWrapperOps.validate)
       .map(newConfig => new NoPublicThinWrapper(newConfig))
 
-  override def fix(implicit doc: SyntacticDocument): Patch = {
-    val pathOpt = RepoLintRuleSupport.docPath(doc)
+  override def fix(implicit doc: SemanticDocument): Patch = {
+    val pathOpt = RepoLintRuleSupport.inputPath(doc.input)
     if (RepoLintRuleSupport.isExcluded(pathOpt, config.excludePaths)) Patch.empty
-    else NoPublicThinWrapperOps.collect(doc.tree, config).map(Patch.lint).asPatch
+    else NoPublicThinWrapperOps.collect(doc, config).map(Patch.lint).asPatch
   }
 }
 
@@ -63,12 +59,17 @@ private[fix] object NoPublicThinWrapperOps {
       .severityFromString("NoPublicThinWrapper", config.severity)
       .map(_ => config)
 
-  def collect(tree: Tree, config: NoPublicThinWrapperConfig): List[Diagnostic] = {
-    val severity = RepoLintRuleSupport.severityUnsafe(config.severity)
-    collectStats(sourceStats(tree), severity)
+  def collect(doc: SemanticDocument, config: NoPublicThinWrapperConfig): List[Diagnostic] = {
+    implicit val semanticDocument: SemanticDocument = doc
+    val severity                                    = RepoLintRuleSupport.severityUnsafe(config.severity)
+    collectStats(sourceStats(doc.tree), severity)
   }
 
-  private def collectStats(stats: List[Stat], severity: scalafix.lint.LintSeverity): List[Diagnostic] =
+  private def collectStats(
+    stats: List[Stat],
+    severity: scalafix.lint.LintSeverity
+  )(implicit doc: SemanticDocument
+  ): List[Diagnostic] =
     stats.flatMap {
       case pkg: Pkg =>
         collectStats(pkg.stats, severity)
@@ -88,11 +89,13 @@ private[fix] object NoPublicThinWrapperOps {
     stats: List[Stat],
     parentInits: List[Init],
     severity: scalafix.lint.LintSeverity
+  )(implicit doc: SemanticDocument
   ): List[Diagnostic] =
     if (extendsJsObject(parentInits)) Nil
     else
       stats.collect {
-        case defn: Defn.Def if RepoLintRuleSupport.isVisible(defn.mods) && isThinWrapper(defn) =>
+        case defn: Defn.Def
+          if RepoLintRuleSupport.isVisible(defn.mods) && isThinWrapper(defn) && !implementsProtocol(defn) =>
           Diagnostic(
             id = "",
             message =
@@ -101,6 +104,11 @@ private[fix] object NoPublicThinWrapperOps {
             severity = severity
           )
       }
+
+  private def implementsProtocol(defn: Defn.Def)(implicit doc: SemanticDocument): Boolean =
+    defn.name.symbol.info.exists { member =>
+      member.overriddenSymbols.exists(overridden => overridden.owner != member.owner)
+    }
 
   private def extendsJsObject(inits: List[Init]): Boolean =
     inits.exists { init =>

@@ -37,11 +37,26 @@ object LintMetricsMethodLinesOverride {
     metaconfig.generic.deriveDecoder(default)
 }
 
+final case class LintMetricsFileLinesOverride(
+  pattern: String,
+  maxFileLines: Int,
+  reason: String
+)
+
+object LintMetricsFileLinesOverride {
+  val default: LintMetricsFileLinesOverride                   = LintMetricsFileLinesOverride("", 0, "")
+  implicit val surface: Surface[LintMetricsFileLinesOverride] =
+    metaconfig.generic.deriveSurface[LintMetricsFileLinesOverride]
+  implicit val decoder: ConfDecoder[LintMetricsFileLinesOverride] =
+    metaconfig.generic.deriveDecoder(default)
+}
+
 final case class LintMetricsConfig(
   maxNestingDepth: Int,
   maxMethodLines: Int,
   maxMethodLinesOverrides: List[LintMetricsMethodLinesOverride],
   maxFileLines: Int,
+  maxFileLinesOverrides: List[LintMetricsFileLinesOverride],
   exemptObjectMethodNames: List[String],
   excludePaths: List[String]
 )
@@ -53,6 +68,7 @@ object LintMetricsConfig {
       maxMethodLines = 300,
       maxMethodLinesOverrides = Nil,
       maxFileLines = 1500,
+      maxFileLinesOverrides = Nil,
       exemptObjectMethodNames = List("make", "from", "local", "dummy", "test"),
       excludePaths = Nil
     )
@@ -71,7 +87,9 @@ class LintMetrics(config: LintMetricsConfig) extends SyntacticRule("LintMetrics"
   override def isLinter = true
 
   override def withConfiguration(config: Configuration): Configured[Rule] =
-    config.conf.getOrElse("LintMetrics")(this.config).map(newConfig => new LintMetrics(newConfig))
+    config.conf.getOrElse("LintMetrics")(this.config).andThen(LintMetricsOps.validate).map(newConfig =>
+      new LintMetrics(newConfig)
+    )
 
   override def fix(implicit doc: SyntacticDocument): Patch = {
     val pathOpt = LintMetricsOps.docPath(doc)
@@ -85,7 +103,7 @@ class LintMetrics(config: LintMetricsConfig) extends SyntacticRule("LintMetrics"
           overrides = config.maxMethodLinesOverrides
         )
       val fileLint = LintMetricsOps.fileLengthLint(
-        maxFileLines = config.maxFileLines,
+        maxFileLines = LintMetricsOps.maxFileLinesForFile(pathOpt, config.maxFileLines, config.maxFileLinesOverrides),
         fileLineCount = lines.length,
         pos = doc.tree.pos
       )
@@ -102,6 +120,27 @@ class LintMetrics(config: LintMetricsConfig) extends SyntacticRule("LintMetrics"
 }
 
 private[fix] object LintMetricsOps {
+
+  def validate(config: LintMetricsConfig): Configured[LintMetricsConfig] =
+    config.maxFileLinesOverrides.find(entry =>
+      entry.pattern.trim.isEmpty || entry.reason.trim.isEmpty || entry.maxFileLines <= 0
+    ) match {
+      case Some(_) => Configured.error(
+          "LintMetrics.maxFileLinesOverrides requires a pattern, a positive limit, and a non-empty reason"
+        )
+      case None => Configured.ok(config)
+    }
+
+  def maxFileLinesForFile(
+    pathOpt: Option[Path],
+    defaultMax: Int,
+    overrides: List[LintMetricsFileLinesOverride]
+  ): Int =
+    pathOpt.fold(defaultMax) { path =>
+      overrides.collectFirst { case entry if matchesPattern(entry.pattern, path) => entry.maxFileLines }.getOrElse(
+        defaultMax
+      )
+    }
 
   def lines(text: String): Vector[String] =
     // #COMPLETION_DRIVE: Assuming splitting with `-1` is the most predictable "physical line" definition.
