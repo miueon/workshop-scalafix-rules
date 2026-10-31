@@ -36,6 +36,7 @@
 - `src/main/scala/fix/NoServiceAlgebraSummoner.scala`
 - `src/main/scala/fix/NoServiceTraitContextBounds.scala`
 - `src/main/scala/fix/NoSilentDefaultOnError.scala`
+- `src/main/scala/fix/NoStdlibOptionEither.scala`
 - `src/main/scala/fix/NoSingleUsePassthroughHelper.scala`
 - `src/main/scala/fix/PreferEnumForSimpleAdt.scala`
 - `src/main/scala/fix/RepoLintRuleSupport.scala`
@@ -51,6 +52,7 @@
 - `src/test/scala/fix/NoServiceAlgebraSummonerSuite.scala`
 - `src/test/scala/fix/NoServiceTraitContextBoundsSuite.scala`
 - `src/test/scala/fix/NoSilentDefaultOnErrorSuite.scala`
+- `src/test/scala/fix/NoStdlibOptionEitherSuite.scala`
 - `src/test/scala/fix/NoSingleUsePassthroughHelperSuite.scala`
 - `src/test/scala/fix/PreferEnumForSimpleAdtSuite.scala`
 - `src/test/scala/scalafix/v1/SemanticDocBridge.scala`
