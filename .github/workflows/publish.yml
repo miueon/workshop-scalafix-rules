@@ -4,6 +4,12 @@ on:
   release:
     types:
       - created
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v0.2.5
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,6 +21,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -25,9 +33,11 @@ jobs:
         uses: sbt/setup-sbt@v1
       - name: Verify release tag matches build version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
         run: |
           version=$(sbt -batch -error "print version" | tail -n 1)
-          test "${GITHUB_REF_NAME}" = "v${version}"
+          test "${RELEASE_TAG}" = "v${version}"
       - name: Test
         run: sbt -batch -Dsbt.supershell=false -Dsbt.log.noformat=true test
       - name: Publish to GitHub Packages
