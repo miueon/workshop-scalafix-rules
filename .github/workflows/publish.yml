@@ -36,7 +36,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
         run: |
-          version=$(sbt -batch -error "print version" | tail -n 1)
+          version=$(grep -E '^[[:space:]]*ThisBuild[[:space:]]*/[[:space:]]*version[[:space:]]*:=[[:space:]]*"[^"]+"[[:space:]]*$' build.sbt | cut -d'"' -f2)
+          test -n "${version}"
           test "${RELEASE_TAG}" = "v${version}"
       - name: Test
         run: sbt -batch -Dsbt.supershell=false -Dsbt.log.noformat=true test
