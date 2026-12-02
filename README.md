@@ -4,6 +4,26 @@ Standalone semantic Scalafix rules shared by Scala projects. Rule implementation
 
 The Scalafmt baseline is vendored in `.scalafmt.shared.conf`; this project does not depend on configuration files from any consumer repository.
 
+Canonical source: <https://github.com/miueon/workshop-scalafix-rules>
+
+## CI and GitHub Packages
+
+Pushes and pull requests to `main` run the full rule test suite in GitHub Actions. `just lint` remains the stronger local formatting-plus-test gate.
+
+Creating a GitHub release whose tag matches `v<ThisBuild / version>` publishes the Maven artifact to GitHub Packages at:
+
+```text
+https://maven.pkg.github.com/miueon/workshop-scalafix-rules
+```
+
+The published coordinate remains:
+
+```text
+local.workshop:workshop-scalafix-rules_2.13:0.2.5
+```
+
+GitHub Packages requires authentication even when the source repository is public. GitHub Actions publishes with the repository-scoped `GITHUB_TOKEN`; external consumers need a GitHub personal access token (classic) with `read:packages`.
+
 ## Local publication
 
 ```bash
@@ -26,8 +46,16 @@ addSbtPlugin("ch.epfl.scala" % "sbt-scalafix" % "0.14.7")
 // build.sbt
 ThisBuild / semanticdbEnabled := true
 ThisBuild / semanticdbVersion := scalafixSemanticdb.revision
+ThisBuild / resolvers +=
+  "workshop-scalafix-rules" at "https://maven.pkg.github.com/miueon/workshop-scalafix-rules"
+ThisBuild / credentials ++= {
+  for {
+    user  <- sys.env.get("GITHUB_PACKAGES_USER").toSeq
+    token <- sys.env.get("GITHUB_PACKAGES_TOKEN").toSeq
+  } yield Credentials("GitHub Package Registry", "maven.pkg.github.com", user, token)
+}
 ThisBuild / scalafixDependencies +=
-  "local.workshop" % "workshop-scalafix-rules_2.13" % "0.1.0"
+  "local.workshop" % "workshop-scalafix-rules_2.13" % "0.2.5"
 ```
 
 Before running Scalafix, a consumer can verify runtime compatibility:

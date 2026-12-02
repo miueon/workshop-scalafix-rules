@@ -1,0 +1,37 @@
+name: Publish GitHub Package
+
+on:
+  release:
+    types:
+      - created
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: sbt
+      - name: Set up sbt
+        uses: sbt/setup-sbt@v1
+      - name: Verify release tag matches build version
+        shell: bash
+        run: |
+          version=$(sbt -batch -error "print version" | tail -n 1)
+          test "${GITHUB_REF_NAME}" = "v${version}"
+      - name: Test
+        run: sbt -batch -Dsbt.supershell=false -Dsbt.log.noformat=true test
+      - name: Publish to GitHub Packages
+        run: sbt -batch -Dsbt.supershell=false -Dsbt.log.noformat=true publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

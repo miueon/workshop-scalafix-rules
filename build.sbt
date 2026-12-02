@@ -2,6 +2,30 @@ ThisBuild / organization := "local.workshop"
 ThisBuild / version      := "0.2.5"
 ThisBuild / scalaVersion := "2.13.18"
 
+ThisBuild / homepage := Some(url("https://github.com/miueon/workshop-scalafix-rules"))
+ThisBuild / scmInfo := Some(
+  ScmInfo(
+    url("https://github.com/miueon/workshop-scalafix-rules"),
+    "scm:git:https://github.com/miueon/workshop-scalafix-rules.git"
+  )
+)
+
+ThisBuild / publishTo := Some(
+  "GitHub Packages" at "https://maven.pkg.github.com/miueon/workshop-scalafix-rules"
+)
+
+ThisBuild / credentials ++= {
+  for {
+    actor <- sys.env.get("GITHUB_ACTOR").toSeq
+    token <- sys.env.get("GITHUB_TOKEN").toSeq
+  } yield Credentials(
+    "GitHub Package Registry",
+    "maven.pkg.github.com",
+    actor,
+    token
+  )
+}
+
 name := "workshop-scalafix-rules"
 
 ThisBuild / scalacOptions ++= Seq(
